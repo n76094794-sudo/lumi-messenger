@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#101525" />
+  <title>Lumi — Messenger</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c1020;
+      --glass: rgba(255,255,255,.075);
+      --glass-2: rgba(255,255,255,.105);
+      --stroke: rgba(255,255,255,.13);
+      --text: #f5f6ff;
+      --muted: #9da5bd;
+      --purple: #a78bfa;
+      --blue: #78a8ff;
+      --mint: #78e6d1;
+      --shadow: 0 24px 80px rgba(0,0,0,.32);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      overflow: hidden;
+      color: var(--text);
+      font-family: 'DM Sans', 'Manrope', system-ui, sans-serif;
+      background:
+        radial-gradient(800px 560px at 9% 4%, rgba(108,83,209,.30), transparent 66%),
+        radial-gradient(720px 540px at 92% 9%, rgba(57,133,204,.24), transparent 64%),
+        radial-gradient(680px 520px at 77% 100%, rgba(53,173,159,.14), transparent 62%),
+        linear-gradient(135deg, #0b1020 0%, #11182a 46%, #0c1120 100%);
+    }
+    button, input, textarea { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    .noise { position: fixed; inset: 0; pointer-events: none; opacity: .14; z-index: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E"); }
+    .app-wrap { position: relative; z-index: 1; height: 100%; padding: 18px; }
+    .app-shell {
+      height: 100%; max-width: 1540px; margin: auto; display: grid;
+      grid-template-columns: 300px minmax(0,1fr) 260px; gap: 14px;
+      min-height: 0;
+    }
+    .glass {
+      background: linear-gradient(145deg, rgba(255,255,255,.105), rgba(255,255,255,.045));
+      border: 1px solid var(--stroke); box-shadow: var(--shadow);
+      backdrop-filter: blur(28px) saturate(145%); -webkit-backdrop-filter: blur(28px) saturate(145%);
+    }
+    .sidebar, .main-panel, .details-panel { border-radius: 27px; min-height: 0; overflow: hidden; }
+    .sidebar { display: flex; flex-direction: column; padding: 20px 15px 14px; }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 19px; }
+    .brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 14px; font-size: 22px; background: linear-gradient(145deg,#b79aff,#72b7ff); color: #14142a; box-shadow: 0 7px 24px rgba(138,130,255,.32); }
+    .brand-name { font: 800 17px 'Manrope',sans-serif; letter-spacing: .13em; }
+    .brand-sub { display: block; color: var(--muted); font-size: 9px; letter-spacing: .24em; margin-top: 1px; }
+    .profile-mini { display: flex; align-items: center; gap: 11px; padding: 13px 12px; border: 1px solid rgba(255,255,255,.09); border-radius: 19px; background: rgba(255,255,255,.055); margin-bottom: 17px; }
+    .avatar { width: 42px; height: 42px; flex: 0 0 auto; border-radius: 15px; display: grid; place-items: center; color: #17152a; font-weight: 800; background: linear-gradient(140deg,#a8a0ff,#7cceec); box-shadow: inset 0 1px 1px #ffffff90; }
+    .avatar.small { width: 39px; height: 39px; border-radius: 14px; }
+    .avatar.big { width: 66px; height: 66px; border-radius: 22px; font-size: 23px; }
+    .profile-info { min-width: 0; flex: 1; }
+    .profile-name { font-weight: 700; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .profile-sub { color: var(--muted); font-size: 11px; margin-top: 4px; display: flex; align-items: center; gap: 5px; }
+    .role-pill { font-size: 9px; letter-spacing: .08em; color: #c9b8ff; padding: 3px 6px; border-radius: 99px; background: rgba(162,132,255,.15); border: 1px solid rgba(162,132,255,.25); }
+    .stars-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; padding: 7px 9px; border-radius: 12px; background: rgba(255,212,105,.10); color: #ffd879; border: 1px solid rgba(255,212,105,.16); white-space: nowrap; }
+    .section-label { color: #7f8aa7; font-size: 10px; font-weight: 800; letter-spacing: .17em; text-transform: uppercase; padding: 4px 10px 9px; }
+    .nav { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; margin-bottom: 17px; }
+    .nav-btn { border: 1px solid transparent; border-radius: 13px; padding: 10px 4px; color: #a8b0c7; background: transparent; display: flex; align-items: center; justify-content: center; gap: 6px; flex-direction: column; font-size: 10px; transition: .2s; }
+    .nav-btn .nav-ico { font-size: 18px; line-height: 1; }
+    .nav-btn:hover { background: rgba(255,255,255,.06); color: white; }
+    .nav-btn.active { color: #f6f2ff; background: linear-gradient(145deg,rgba(169,143,255,.23),rgba(112,164,255,.12)); border-color: rgba(185,166,255,.22); }
+    .search-wrap { position: relative; margin-bottom: 12px; }
+    .search-wrap span { position: absolute; left: 12px; top: 10px; color: #8792af; font-size: 15px; }
+    .search { width: 100%; border: 1px solid rgba(255,255,255,.10); border-radius: 13px; background: rgba(4,8,22,.20); padding: 10px 12px 10px 35px; color: white; outline: none; font-size: 12px; }
+    .search:focus, .composer-input:focus { border-color: rgba(172,155,255,.5); box-shadow: 0 0 0 3px rgba(155,132,255,.09); }
+    .list-head { display: flex; align-items: center; justify-content: space-between; padding: 3px 8px 8px; color: #a8b1c8; font-size: 11px; font-weight: 700; }
+    .list-count { color: #8c96b1; font-size: 10px; }
+    .side-list { overflow: auto; min-height: 0; flex: 1; padding-right: 2px; }
+    .side-list::-webkit-scrollbar, .messages::-webkit-scrollbar { width: 5px; }
+    .side-list::-webkit-scrollbar-thumb, .messages::-webkit-scrollbar-thumb { background: rgba(255,255,255,.14); border-radius: 20px; }
+    .person-row { width: 100%; display: flex; text-align: left; align-items: center; gap: 10px; border: 1px solid transparent; border-radius: 16px; padding: 10px 9px; margin-bottom: 4px; background: transparent; transition: .18s; }
+    .person-row:hover { background: rgba(255,255,255,.055); }
+    .person-row.active { border-color: rgba(174,157,255,.22); background: linear-gradient(135deg,rgba(160,139,255,.16),rgba(255,255,255,.045)); }
+    .person-row .avatar { width: 39px; height: 39px; font-size: 13px; }
+    .person-copy { min-width: 0; flex: 1; }
+    .person-name { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; }
+    .person-last { color: #8791ab; font-size: 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-top: 4px; }
+    .online-dot { width: 7px; height: 7px; display: inline-block; border-radius: 50%; background: #5de3b3; box-shadow: 0 0 8px #5de3b380; }
+    .offline-dot { width: 7px; height: 7px; display: inline-block; border-radius: 50%; background: #65708b; }
+    .sidebar-bottom { padding: 12px 5px 0; border-top: 1px solid rgba(255,255,255,.08); margin-top: 9px; }
+    .bottom-note { color: #808aa5; font-size: 10px; line-height: 1.5; }
+    .main-panel { display: flex; flex-direction: column; position: relative; background: linear-gradient(160deg,rgba(255,255,255,.095),rgba(255,255,255,.035)); }
+    .topbar { height: 78px; flex: 0 0 auto; padding: 14px 20px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid rgba(255,255,255,.085); background: rgba(255,255,255,.025); }
+    .mobile-menu { display: none; border: 1px solid var(--stroke); background: rgba(255,255,255,.06); width: 38px; height: 38px; border-radius: 13px; }
+    .peer-title { min-width: 0; flex: 1; }
+    .peer-name { font: 800 14px 'Manrope',sans-serif; display: flex; gap: 7px; align-items: center; }
+    .peer-status { color: var(--muted); font-size: 10px; margin-top: 4px; }
+    .icon-btn { width: 39px; height: 39px; border: 1px solid rgba(255,255,255,.11); border-radius: 13px; background: rgba(255,255,255,.055); color: #cbd1e5; transition: .2s; }
+    .icon-btn:hover { transform: translateY(-1px); background: rgba(255,255,255,.12); }
+    .messages { min-height: 0; flex: 1; overflow: auto; padding: 25px clamp(15px,4vw,48px) 25px; display: flex; flex-direction: column; gap: 12px; }
+    .welcome { margin: auto; text-align: center; max-width: 430px; padding: 26px; }
+    .welcome-orb { width: 86px; height: 86px; margin: 0 auto 20px; border-radius: 30px; display: grid; place-items: center; font-size: 42px; background: linear-gradient(140deg,rgba(183,160,255,.27),rgba(102,195,220,.19)); border: 1px solid rgba(255,255,255,.18); box-shadow: 0 15px 50px rgba(121,113,255,.18), inset 0 1px 1px #fff8; }
+    .welcome h2 { font: 800 21px 'Manrope',sans-serif; margin: 0 0 9px; }
+    .welcome p { color: var(--muted); font-size: 12px; line-height: 1.7; margin: 0; }
+    .message-line { width: 100%; display: flex; }
+    .message-line.mine { justify-content: flex-end; }
+    .bubble { position: relative; max-width: min(74%,570px); padding: 11px 14px 9px; border: 1px solid rgba(255,255,255,.10); background: rgba(255,255,255,.075); border-radius: 18px 18px 18px 5px; box-shadow: 0 8px 28px rgba(0,0,0,.10); overflow-wrap: anywhere; }
+    .mine .bubble { border-radius: 18px 18px 5px 18px; background: linear-gradient(135deg,rgba(149,123,246,.29),rgba(88,156,231,.20)); border-color: rgba(184,164,255,.23); }
+    .bubble-text { font-size: 13px; line-height: 1.55; white-space: pre-wrap; }
+    .bubble-meta { display: flex; justify-content: flex-end; align-items: center; gap: 6px; color: #9ba5bd; font-size: 9px; margin-top: 5px; }
+    .gift-bubble { width: 220px; padding: 15px; text-align: center; border-radius: 19px; background: linear-gradient(145deg,rgba(255,255,255,.15),rgba(255,255,255,.055)); border: 1px solid rgba(255,255,255,.17); }
+    .gift-art { height: 90px; border-radius: 15px; display: grid; place-items: center; font-size: 48px; margin-bottom: 11px; background: radial-gradient(circle at 50% 28%,rgba(255,255,255,.25),transparent 62%),linear-gradient(145deg,rgba(173,147,255,.23),rgba(89,177,217,.16)); animation: float 3.2s ease-in-out infinite; }
+    .gift-bubble .gift-title { font-weight: 800; font-size: 13px; }
+    .gift-bubble .gift-note { color: #aab3ca; font-size: 10px; margin-top: 4px; }
+    .gift-bubble .gift-cost { color: #ffd879; font-size: 10px; margin-top: 8px; font-weight: 700; }
+    @keyframes float { 0%,100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-5px) rotate(1deg); } }
+    .composer-wrap { flex: 0 0 auto; padding: 12px 20px 17px; border-top: 1px solid rgba(255,255,255,.075); background: rgba(9,13,28,.13); }
+    .composer-tools { display: flex; align-items: center; gap: 8px; }
+    .composer { min-height: 52px; display: flex; align-items: center; gap: 9px; flex: 1; padding: 6px 7px 6px 14px; border-radius: 17px; border: 1px solid rgba(255,255,255,.13); background: rgba(4,8,22,.27); }
+    .composer-input { min-width: 0; flex: 1; outline: none; border: 1px solid transparent; background: transparent; color: white; font-size: 13px; padding: 8px 0; resize: none; max-height: 100px; }
+    .composer-input::placeholder { color: #78839f; }
+    .send-btn { width: 39px; height: 39px; border: 0; border-radius: 13px; color: #14172a; font-size: 17px; font-weight: 800; background: linear-gradient(140deg,#c1a8ff,#80c5ed); box-shadow: 0 5px 20px rgba(140,145,255,.24); }
+    .send-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .composer-hint { color: #697591; font-size: 9px; padding: 7px 3px 0; }
+    .details-panel { display: flex; flex-direction: column; padding: 19px 15px; }
+    .details-head { color: #aab3ca; font-size: 10px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; padding: 2px 5px 15px; }
+    .contact-card { text-align: center; padding: 18px 10px 20px; border: 1px solid rgba(255,255,255,.10); border-radius: 21px; background: rgba(255,255,255,.045); }
+    .contact-card .avatar { margin: 0 auto 10px; }
+    .contact-name { font: 800 14px 'Manrope',sans-serif; }
+    .contact-handle { color: var(--muted); font-size: 10px; margin-top: 4px; }
+    .contact-status { margin-top: 11px; font-size: 10px; color: #99a4bd; }
+    .detail-sep { border: 0; border-top: 1px solid rgba(255,255,255,.08); margin: 18px 0; }
+    .detail-stat { display: flex; align-items: center; justify-content: space-between; padding: 8px 3px; color: #9ca7c0; font-size: 11px; }
+    .detail-stat strong { color: #e6e9f7; font-size: 11px; }
+    .gift-promo { margin-top: auto; border: 1px solid rgba(255,255,255,.12); border-radius: 20px; padding: 14px; background: linear-gradient(145deg,rgba(172,143,255,.16),rgba(81,170,208,.10)); }
+    .gift-promo-art { font-size: 27px; }
+    .gift-promo h3 { font: 800 12px 'Manrope',sans-serif; margin: 8px 0 5px; }
+    .gift-promo p { font-size: 10px; line-height: 1.5; color: #aab4ca; margin: 0 0 10px; }
+    .primary-btn { border: 0; border-radius: 12px; padding: 10px 13px; font-size: 11px; font-weight: 800; color: #16172a; background: linear-gradient(135deg,#c4aaff,#85cbed); box-shadow: 0 5px 18px rgba(144,132,255,.18); }
+    .primary-btn:disabled { opacity: .4; cursor: not-allowed; }
+    .secondary-btn { border: 1px solid rgba(255,255,255,.13); border-radius: 12px; padding: 9px 12px; color: #d3d9ec; background: rgba(255,255,255,.06); font-size: 11px; }
+    .admin-btn { display: none; margin-top: 10px; width: 100%; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .catalog-view { padding: 28px clamp(16px,4vw,42px); overflow: auto; flex: 1; }
+    .catalog-title { font: 800 23px 'Manrope',sans-serif; margin: 0 0 7px; }
+    .catalog-sub { color: var(--muted); font-size: 12px; margin: 0 0 24px; }
+    .gift-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 13px; }
+    .gift-card { min-width: 0; text-align: left; padding: 13px; border: 1px solid rgba(255,255,255,.12); border-radius: 19px; background: rgba(255,255,255,.055); transition: .2s; }
+    .gift-card:hover { transform: translateY(-3px); border-color: rgba(191,172,255,.36); background: rgba(255,255,255,.09); }
+    .gift-card-art { height: 105px; border-radius: 14px; display: grid; place-items: center; font-size: 49px; background: radial-gradient(circle at 50% 25%,rgba(255,255,255,.22),transparent 65%),linear-gradient(145deg,rgba(163,139,255,.19),rgba(80,169,211,.13)); }
+    .gift-card-name { font-weight: 800; font-size: 12px; margin-top: 11px; }
+    .gift-card-note { color: #8994af; font-size: 10px; margin-top: 4px; min-height: 28px; }
+    .gift-card-cost { color: #ffd879; font-size: 11px; font-weight: 800; margin-top: 10px; }
+    .notice { margin-top: 18px; color: #8994af; font-size: 10px; line-height: 1.6; }
+    .empty-small { padding: 25px 12px; color: #8994af; font-size: 11px; text-align: center; line-height: 1.6; }
+    .mobile-backdrop { display: none; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; z-index: 10; padding: 18px; align-items: center; justify-content: center; background: rgba(5,8,18,.64); backdrop-filter: blur(12px); }
+    .modal-backdrop.show { display: flex; }
+    .modal { width: min(510px,100%); max-height: min(86vh,760px); overflow: auto; border-radius: 25px; border: 1px solid rgba(255,255,255,.17); background: linear-gradient(145deg,rgba(33,39,65,.96),rgba(18,24,44,.96)); box-shadow: 0 30px 100px rgba(0,0,0,.55); padding: 22px; }
+    .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 17px; }
+    .modal-title { font: 800 19px 'Manrope',sans-serif; margin: 0; }
+    .modal-sub { color: var(--muted); font-size: 11px; margin-top: 6px; line-height: 1.5; }
+    .close-btn { border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.06); width: 31px; height: 31px; border-radius: 10px; color: #cbd2e5; }
+    .field-label { display: block; color: #aeb8d0; font-size: 10px; margin: 13px 0 7px; }
+    .field { width: 100%; border: 1px solid rgba(255,255,255,.14); border-radius: 13px; outline: none; background: rgba(5,9,23,.32); color: white; padding: 12px 13px; font-size: 13px; }
+    .field:focus { border-color: rgba(180,160,255,.55); }
+    .field-help { color: #7f8aa5; font-size: 10px; margin-top: 7px; line-height: 1.5; }
+    .login-mark { width: 62px; height: 62px; border-radius: 22px; background: linear-gradient(140deg,#bca2ff,#7ac7ed); display: grid; place-items: center; font-size: 30px; color: #16182a; margin-bottom: 17px; }
+    .login-panel { width: min(430px,100%); }
+    .login-panel .primary-btn { width: 100%; padding: 13px; margin-top: 17px; }
+    .gift-modal-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 10px; }
+    .gift-choice { border: 1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 12px; background: rgba(255,255,255,.045); text-align: left; display: flex; align-items: center; gap: 11px; }
+    .gift-choice:hover { background: rgba(255,255,255,.10); border-color: rgba(183,162,255,.3); }
+    .gift-choice-art { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-size: 26px; background: rgba(175,151,255,.13); }
+    .gift-choice strong { display: block; font-size: 11px; }
+    .gift-choice small { display: block; color: #ffd879; font-size: 10px; margin-top: 4px; }
+    .admin-user { display: flex; align-items: center; gap: 9px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+    .admin-user:last-child { border-bottom: 0; }
+    .admin-user .avatar { width: 34px; height: 34px; border-radius: 12px; font-size: 11px; }
+    .admin-user-name { flex: 1; min-width: 0; font-size: 11px; font-weight: 700; }
+    .admin-user-stars { color: #ffd879; font-size: 10px; margin-top: 3px; }
+    .toast { position: fixed; z-index: 30; bottom: 23px; left: 50%; transform: translate(-50%,20px); opacity: 0; pointer-events: none; background: rgba(28,35,57,.95); color: #eff2ff; border: 1px solid rgba(255,255,255,.17); border-radius: 13px; padding: 11px 16px; font-size: 11px; box-shadow: 0 12px 40px rgba(0,0,0,.3); transition: .24s; max-width: calc(100vw - 30px); }
+    .toast.show { transform: translate(-50%,0); opacity: 1; }
+    .announcement { display: none; position: absolute; z-index: 3; top: 87px; left: 20px; right: 20px; padding: 11px 15px; background: rgba(255,219,136,.13); border: 1px solid rgba(255,219,136,.23); border-radius: 13px; color: #ffe3a1; font-size: 11px; box-shadow: 0 12px 35px rgba(0,0,0,.2); }
+    .announcement.show { display: block; }
+    .muted { color: var(--muted); }
+    @media (max-width: 1150px) { .app-shell { grid-template-columns: 275px minmax(0,1fr); } .details-panel { display: none; } }
+    @media (max-width: 760px) {
+      .app-wrap { padding: 0; }
+      .app-shell { display: block; height: 100%; }
+      .sidebar { position: absolute; z-index: 6; left: 10px; top: 10px; bottom: 10px; width: min(310px,calc(100vw - 42px)); transform: translateX(calc(-100% - 25px)); transition: transform .25s ease; border-radius: 23px; }
+      .sidebar.mobile-open { transform: translateX(0); }
+      .mobile-backdrop.show { display: block; position: absolute; z-index: 5; inset: 0; background: rgba(0,0,0,.40); }
+      .main-panel { height: 100%; border-radius: 0; border: 0; }
+      .topbar { height: 69px; padding: 10px 12px; }
+      .mobile-menu { display: block; }
+      .messages { padding: 18px 13px; }
+      .bubble { max-width: 86%; }
+      .composer-wrap { padding: 9px 10px 13px; }
+      .composer-hint { display: none; }
+      .catalog-view { padding: 21px 14px; }
+      .gift-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+      .gift-card { padding: 9px; }
+      .gift-card-art { height: 85px; font-size: 40px; }
+      .announcement { top: 76px; left: 10px; right: 10px; }
+    }
+    @media (max-width: 390px) { .gift-modal-grid { grid-template-columns: 1fr; } .stars-pill { font-size: 10px; padding: 6px 7px; } }
+  </style>
+</head>
+<body>
+  <div class="noise"></div>
+  <div class="app-wrap">
+    <div class="app-shell">
+      <aside class="sidebar glass" id="sidebar">
+        <div class="brand"><div class="brand-mark">✧</div><div><div class="brand-name">LUMI</div><span class="brand-sub">MESSENGER</span></div></div>
+        <div class="profile-mini">
+          <div class="avatar" id="myAvatar">?</div>
+          <div class="profile-info"><div class="profile-name" id="myName">Гость</div><div class="profile-sub"><span class="online-dot"></span><span id="myRole">В сети</span></div></div>
+          <div class="stars-pill">⭐ <span id="myStars">100</span></div>
+        </div>
+        <div class="nav">
+          <button class="nav-btn active" data-tab="chats"><span class="nav-ico">✉</span>Чаты</button>
+          <button class="nav-btn" data-tab="people"><span class="nav-ico">♧</span>Люди</button>
+          <button class="nav-btn" data-tab="gifts"><span class="nav-ico">🎁</span>Подарки</button>
+        </div>
+        <div class="search-wrap"><span>⌕</span><input id="searchInput" class="search" placeholder="Поиск..." autocomplete="off"></div>
+        <div class="list-head"><span id="listTitle">Последние чаты</span><span class="list-count" id="listCount">0</span></div>
+        <div class="side-list" id="sideList"><div class="empty-small">Здесь появятся ваши чаты.</div></div>
+        <div class="sidebar-bottom">
+          <div class="bottom-note">Lumi · пространство для общения<br><span style="color:#71809e">Жидкое стекло • подарки • звёзды</span></div>
+          <button class="secondary-btn admin-btn" id="adminOpenBtn">⚙ Админ-панель</button>
+        </div>
+      </aside>
+      <div class="mobile-backdrop" id="mobileBackdrop"></div>
+      <main class="main-panel glass">
+        <header class="topbar">
+          <button class="mobile-menu" id="mobileMenu">☰</button>
+          <div id="peerAvatar" class="avatar small">✧</div>
+          <div class="peer-title"><div class="peer-name" id="peerName">Добро пожаловать в Lumi</div><div class="peer-status" id="peerStatus">Выберите человека, чтобы начать общение</div></div>
+          <div class="stars-pill" id="topStars">⭐ 100</div>
+          <button class="icon-btn" id="topGiftBtn" title="Отправить подарок">🎁</button>
+          <button class="icon-btn" id="topInfoBtn" title="Информация">ⓘ</button>
+        </header>
+        <div class="announcement" id="announcement"></div>
+        <section class="messages" id="chatView">
+          <div class="welcome"><div class="welcome-orb">✧</div><h2>Твоя связь — без границ</h2><p>Открой вкладку «Люди», выбери собеседника и отправь первое сообщение. А ещё здесь можно дарить виртуальные подарки за звёзды.</p></div>
+        </section>
+        <section class="catalog-view view" id="giftsView">
+          <h1 class="catalog-title">Подарки Lumi</h1>
+          <p class="catalog-sub">Маленькие знаки внимания, которые делают переписку ярче.</p>
+          <div class="gift-grid" id="giftGrid"></div>
+          <div class="notice">Подарки используют только виртуальные звёзды внутри этого приложения. Покупки за реальные деньги не подключены.</div>
+        </section>
+        <div class="composer-wrap" id="composerWrap">
+          <div class="composer-tools">
+            <button class="icon-btn" id="composerGiftBtn" title="Подарки">🎁</button>
+            <div class="composer"><textarea id="messageInput" class="composer-input" rows="1" placeholder="Напишите сообщение..." maxlength="1000"></textarea><button class="send-btn" id="sendBtn" title="Отправить">➤</button></div>
+          </div>
+          <div class="composer-hint">Enter — отправить · Shift + Enter — новая строка · До 1000 символов</div>
+        </div>
+      </main>
+      <aside class="details-panel glass">
+        <div class="details-head">Информация</div>
+        <div class="contact-card" id="contactCard">
+          <div class="avatar big">✧</div><div class="contact-name">Lumi Messenger</div><div class="contact-handle">Твоё пространство для общения</div><div class="contact-status">Выбери собеседника</div>
+        </div>
+        <hr class="detail-sep">
+        <div class="detail-stat"><span>Твои звёзды</span><strong id="detailStars">⭐ 100</strong></div>
+        <div class="detail-stat"><span>Всего пользователей</span><strong id="detailUsers">0</strong></div>
+        <div class="detail-stat"><span>Стиль</span><strong>Liquid Glass</strong></div>
+        <div class="gift-promo"><div class="gift-promo-art">🎁 ✨</div><h3>Подари эмоцию</h3><p>Выбери подарок в каталоге и отправь его прямо в чат.</p><button class="primary-btn" id="promoGiftBtn">Открыть подарки</button></div>
+      </aside>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="loginModal">
+    <div class="modal login-panel">
+      <div class="login-mark">✧</div>
+      <h1 class="modal-title" style="font-size:24px">Добро пожаловать в Lumi</h1>
+      <div class="modal-sub">Создай аккаунт — нужен только username. Без пароля и лишних шагов.</div>
+      <label class="field-label" for="usernameInput">ТВОЙ USERNAME</label>
+      <input id="usernameInput" class="field" maxlength="20" placeholder="например, sunshine_7" autocomplete="username">
+      <div class="field-help">3–20 символов: латинские буквы, цифры и _. На этом устройстве сессия сохранится автоматически.</div>
+      <div class="field-help" style="margin-top:10px;color:#d4beff">Демо-администратор: username <b>testt</b>.</div>
+      <button class="primary-btn" id="registerBtn">Продолжить →</button>
+      <div class="field-help" id="loginError" style="color:#ff9eae;min-height:16px"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="giftModal">
+    <div class="modal">
+      <div class="modal-head"><div><h2 class="modal-title">Отправить подарок</h2><div class="modal-sub" id="giftModalSub">Выбери подарок для собеседника.</div></div><button class="close-btn" data-close="giftModal">✕</button></div>
+      <div class="gift-modal-grid" id="giftModalGrid"></div>
+      <div class="field-help" style="margin-top:14px">Баланс: <b style="color:#ffd879" id="giftBalance">100 ⭐</b>. Новому пользователю начисляется 100 виртуальных звёзд.</div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="adminModal">
+    <div class="modal">
+      <div class="modal-head"><div><h2 class="modal-title">Панель администратора</h2><div class="modal-sub">Управление виртуальными звёздами и объявлениями.</div></div><button class="close-btn" data-close="adminModal">✕</button></div>
+      <div class="section-label" style="padding-left:0">Пользователи</div>
+      <div id="adminUsers" style="max-height:270px;overflow:auto"></div>
+      <hr class="detail-sep">
+      <label class="field-label" for="announceInput">ОБЪЯВЛЕНИЕ ДЛЯ ВСЕХ</label>
+      <input class="field" id="announceInput" maxlength="300" placeholder="Текст объявления...">
+      <button class="primary-btn" id="announceBtn" style="margin-top:10px;width:100%">Опубликовать объявление</button>
+      <div class="field-help" style="margin-top:10px">Админ-права выдаются username <b>testt</b>. В этой версии это демонстрационная роль, не защищённая паролем.</div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="infoModal">
+    <div class="modal">
+      <div class="modal-head"><div><h2 class="modal-title" id="infoTitle">Информация</h2><div class="modal-sub" id="infoSub"></div></div><button class="close-btn" data-close="infoModal">✕</button></div>
+      <div class="field-help" id="infoBody"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    (() => {
+      'use strict';
+      const $ = (id) => document.getElementById(id);
+      const gifts = [
+        { id:'rose', name:'Роза', emoji:'🌹', cost:15, note:'Маленький знак внимания' },
+        { id:'teddy', name:'Мишка', emoji:'🧸', cost:35, note:'Для тёплого настроения' },
+        { id:'star', name:'Звезда', emoji:'⭐', cost:50, note:'Пусть всё получится' },
+        { id:'rocket', name:'Ракета', emoji:'🚀', cost:75, note:'К новым высотам' },
+        { id:'diamond', name:'Алмаз', emoji:'💎', cost:120, note:'Особенный подарок' },
+        { id:'crown', name:'Корона', emoji:'👑', cost:200, note:'Для настоящей легенды' }
+      ];
+      let socket = null;
+      let me = null;
+      let users = [];
+      let messages = [];
+      let online = new Set();
+      let activePeer = null;
+      let activeTab = 'chats';
+      let toastTimer = null;
+      let pendingGiftPeer = null;
+
+      const tokenKey = 'lumi.session.token';
+      const initials = (name) => (name || '?').slice(0,2).toUpperCase();
+      const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+      const fmtTime = (iso) => {
+        const d = new Date(iso);
+        return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+      };
+      function showToast(message) {
+        const el = $('toast'); el.textContent = message; el.classList.add('show');
+        clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+      function openModal(id) { $(id).classList.add('show'); }
+      function closeModal(id) { $(id).classList.remove('show'); }
+      function avatarHTML(username, extra='') { return `<div class="avatar ${extra}">${escapeHtml(initials(username))}</div>`; }
+      function getUser(id) { return users.find(u => u.id === id); }
+      function peerMessages(peerId) { return messages.filter(m => (m.fromUserId === me.id && m.toUserId === peerId) || (m.fromUserId === peerId && m.toUserId === me.id)).sort((a,b) => new Date(a.createdAt)-new Date(b.createdAt)); }
+      function lastMessage(peerId) { const list = peerMessages(peerId); return list[list.length-1]; }
+      function displayMessage(m) { return m.type === 'gift' ? `🎁 Подарок: ${m.gift?.name || 'Подарок'}` : (m.text || ''); }
+      function setBalance(stars) {
+        if (!me) return;
+        me.stars = stars;
+        $('myStars').textContent = stars;
+        $('topStars').textContent = `⭐ ${stars}`;
+        $('detailStars').textContent = `⭐ ${stars}`;
+        $('giftBalance').textContent = `${stars} ⭐`;
+      }
+      function updateProfile() {
+        if (!me) return;
+        $('myAvatar').textContent = initials(me.username);
+        $('myName').textContent = me.username;
+        $('myRole').innerHTML = me.role === 'admin' ? '<span class="role-pill">ADMIN</span>' : 'В сети';
+        setBalance(me.stars);
+        $('adminOpenBtn').style.display = me.role === 'admin' ? 'block' : 'none';
+      }
+      function updateStats() { $('detailUsers').textContent = String(users.length); }
+      function tabSwitch(tab) {
+        activeTab = tab;
+        document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
+        $('giftsView').classList.toggle('active', tab === 'gifts');
+        $('chatView').style.display = tab === 'gifts' ? 'none' : 'flex';
+        $('composerWrap').style.display = tab === 'gifts' ? 'none' : 'block';
+        $('listTitle').textContent = tab === 'chats' ? 'Последние чаты' : tab === 'people' ? 'Все пользователи' : 'Каталог подарков';
+        $('searchInput').placeholder = tab === 'chats' ? 'Поиск чатов...' : 'Поиск пользователей...';
+        renderSidebar();
+        if (tab === 'gifts') $('peerStatus').textContent = 'Каталог виртуальных подарков';
+      }
+      function renderSidebar() {
+        const list = $('sideList');
+        const query = $('searchInput').value.trim().toLowerCase();
+        let entries = [];
+        if (activeTab === 'people') {
+          entries = users.filter(u => u.id !== me.id).filter(u => u.username.toLowerCase().includes(query)).sort((a,b)=>a.username.localeCompare(b.username));
+        } else if (activeTab === 'chats') {
+          entries = users.filter(u => u.id !== me.id && peerMessages(u.id).length > 0).filter(u => u.username.toLowerCase().includes(query));
+          entries.sort((a,b) => new Date(lastMessage(b.id)?.createdAt || 0)-new Date(lastMessage(a.id)?.createdAt || 0));
+        } else {
+          entries = [];
+        }
+        $('listCount').textContent = String(entries.length);
+        if (activeTab === 'gifts') {
+          list.innerHTML = '<div class="empty-small">Выбери подарок в каталоге.<br>Для отправки сначала открой чат с человеком.</div>';
+          return;
+        }
+        if (!entries.length) {
+          list.innerHTML = `<div class="empty-small">${activeTab === 'people' ? (query ? 'Ничего не найдено.' : 'Пока кроме тебя здесь никого нет. Поделись адресом приложения с друзьями.') : (query ? 'Чаты не найдены.' : 'Пока нет переписок. Открой вкладку «Люди», чтобы найти собеседника.')}</div>`;
+          return;
+        }
+        list.innerHTML = entries.map(u => {
+          const lm = lastMessage(u.id);
+          const onlineMark = online.has(u.id) ? '<span class="online-dot"></span>' : '<span class="offline-dot"></span>';
+          const secondary = activeTab === 'people' ? `${onlineMark} ${online.has(u.id) ? 'В сети' : 'Не в сети'}` : escapeHtml(displayMessage(lm).slice(0,38));
+          return `<button class="person-row ${activePeer?.id === u.id ? 'active' : ''}" data-peer="${u.id}">${avatarHTML(u.username)}<div class="person-copy"><div class="person-name">${escapeHtml(u.username)} ${u.role === 'admin' ? '<span class="role-pill">ADMIN</span>' : ''}</div><div class="person-last">${secondary}</div></div>${activeTab === 'chats' ? `<span class="muted" style="font-size:9px">${fmtTime(lm.createdAt)}</span>` : ''}</button>`;
+        }).join('');
+        list.querySelectorAll('[data-peer]').forEach(btn => btn.addEventListener('click', () => selectPeer(btn.dataset.peer)));
+      }
+      function renderCatalog() {
+        $('giftGrid').innerHTML = gifts.map(g => `<button class="gift-card" data-catalog-gift="${g.id}"><div class="gift-card-art">${g.emoji}</div><div class="gift-card-name">${g.name}</div><div class="gift-card-note">${g.note}</div><div class="gift-card-cost">⭐ ${g.cost}</div></button>`).join('');
+        $('giftGrid').querySelectorAll('[data-catalog-gift]').forEach(btn => btn.addEventListener('click', () => {
+          const giftId = btn.dataset.catalogGift;
+          if (!activePeer) { tabSwitch('people'); showToast('Сначала выбери собеседника.'); return; }
+          openGiftModal(giftId);
+        }));
+      }
+      function renderMessage(m) {
+        const mine = m.fromUserId === me.id;
+        const line = document.createElement('div');
+        line.className = `message-line ${mine ? 'mine' : ''}`;
+        if (m.type === 'gift') {
+          const gift = m.gift || {};
+          line.innerHTML = `<div class="gift-bubble"><div class="gift-art">${escapeHtml(gift.emoji || '🎁')}</div><div class="gift-title">${escapeHtml(gift.name || 'Подарок')}</div><div class="gift-note">${escapeHtml(gift.note || 'Подарок от Lumi')}</div><div class="gift-cost">⭐ ${Number(gift.cost || 0)} · ${mine ? 'Ты отправил(а)' : 'Тебе подарили'}</div><div class="bubble-meta">${fmtTime(m.createdAt)}</div></div>`;
+        } else {
+          line.innerHTML = `<div class="bubble"><div class="bubble-text">${escapeHtml(m.text)}</div><div class="bubble-meta">${fmtTime(m.createdAt)}${mine ? ' · ✓' : ''}</div></div>`;
+        }
+        return line;
+      }
+      function renderChat() {
+        const view = $('chatView');
+        view.innerHTML = '';
+        if (!activePeer) {
+          view.innerHTML = '<div class="welcome"><div class="welcome-orb">✧</div><h2>Твоя связь — без границ</h2><p>Открой вкладку «Люди», выбери собеседника и отправь первое сообщение. А ещё здесь можно дарить виртуальные подарки за звёзды.</p></div>';
+          return;
+        }
+        const list = peerMessages(activePeer.id);
+        if (!list.length) {
+          view.innerHTML = '<div class="welcome"><div class="welcome-orb">✉</div><h2>Начните общение</h2><p>Напиши первое сообщение или отправь небольшой подарок. Здесь появится ваша переписка.</p></div>';
+          return;
+        }
+        list.forEach(m => view.appendChild(renderMessage(m)));
+        view.scrollTop = view.scrollHeight;
+      }
+      function selectPeer(peerId) {
+        const peer = getUser(peerId);
+        if (!peer || peer.id === me.id) return;
+        activePeer = peer;
+        $('peerAvatar').textContent = initials(peer.username);
+        $('peerName').innerHTML = `${escapeHtml(peer.username)} ${peer.role === 'admin' ? '<span class="role-pill">ADMIN</span>' : ''}`;
+        $('peerStatus').innerHTML = online.has(peer.id) ? '<span class="online-dot"></span> В сети' : 'Не в сети';
+        renderContactCard(); renderChat(); renderSidebar();
+        if (socket?.connected) socket.emit('chat:open', { peerId }, (res) => {
+          if (res?.error) return showToast(res.error);
+          if (res?.history) {
+            const other = res.history;
+            const ids = new Set(messages.map(m => m.id));
+            other.forEach(m => { if (!ids.has(m.id)) messages.push(m); });
+            renderChat(); renderSidebar();
+          }
+        });
+        if (window.innerWidth <= 760) closeMobileSidebar();
+      }
+      function renderContactCard() {
+        const card = $('contactCard');
+        if (!activePeer) {
+          card.innerHTML = `${avatarHTML('Lumi','big')}<div class="contact-name">Lumi Messenger</div><div class="contact-handle">Твоё пространство для общения</div><div class="contact-status">Выбери собеседника</div>`;
+        } else {
+          card.innerHTML = `${avatarHTML(activePeer.username,'big')}<div class="contact-name">${escapeHtml(activePeer.username)}</div><div class="contact-handle">@${escapeHtml(activePeer.username)}</div><div class="contact-status">${online.has(activePeer.id) ? '<span class="online-dot"></span> В сети' : 'Не в сети'}</div>`;
+        }
+      }
+      function appendMessage(m) {
+        if (!messages.some(old => old.id === m.id)) messages.push(m);
+        renderSidebar();
+        if (activePeer && (m.fromUserId === activePeer.id || m.toUserId === activePeer.id)) {
+          const view = $('chatView');
+          const nearBottom = view.scrollHeight - view.scrollTop - view.clientHeight < 120;
+          const empty = view.querySelector('.welcome');
+          if (empty) view.innerHTML = '';
+          view.appendChild(renderMessage(m));
+          if (nearBottom || m.fromUserId === me.id) view.scrollTop = view.scrollHeight;
+        }
+      }
+      function openGiftModal(preselectedId) {
+        if (!activePeer) { showToast('Сначала выбери собеседника.'); tabSwitch('people'); return; }
+        pendingGiftPeer = activePeer.id;
+        $('giftModalSub').textContent = `Для @${activePeer.username}`;
+        $('giftBalance').textContent = `${me.stars} ⭐`;
+        $('giftModalGrid').innerHTML = gifts.map(g => `<button class="gift-choice" data-gift="${g.id}"><div class="gift-choice-art">${g.emoji}</div><div><strong>${g.name}</strong><small>⭐ ${g.cost}</small></div></button>`).join('');
+        $('giftModalGrid').querySelectorAll('[data-gift]').forEach(btn => btn.addEventListener('click', () => sendGift(btn.dataset.gift)));
+        openModal('giftModal');
+        if (preselectedId) $('giftModalGrid').querySelector(`[data-gift="${preselectedId}"]`)?.focus();
+      }
+      function sendGift(giftId) {
+        if (!socket?.connected || !pendingGiftPeer) return showToast('Нет подключения к серверу.');
+        socket.emit('gift:send', { toUserId: pendingGiftPeer, giftId }, (res) => {
+          if (res?.error) return showToast(res.error);
+          closeModal('giftModal');
+          showToast('Подарок отправлен! ✨');
+        });
+      }
+      function renderAdmin() {
+        $('adminUsers').innerHTML = users.filter(u => u.id !== me.id).map(u => `<div class="admin-user">${avatarHTML(u.username)}<div class="admin-user-name">${escapeHtml(u.username)}<div class="admin-user-stars">⭐ ${u.stars}</div></div><button class="secondary-btn" data-grant="${u.id}" style="padding:7px 9px">+50 ⭐</button></div>`).join('') || '<div class="empty-small">Пока нет других пользователей.</div>';
+        $('adminUsers').querySelectorAll('[data-grant]').forEach(btn => btn.addEventListener('click', () => {
+          socket.emit('admin:grant', { userId: btn.dataset.grant, amount: 50 }, (res) => {
+            if (res?.error) return showToast(res.error);
+            showToast(`Начислено 50 ⭐ пользователю ${res.user.username}`); renderAdmin();
+          });
+        }));
+      }
+      function connect(token) {
+        if (socket) socket.disconnect();
+        socket = io({ auth: { token } });
+        socket.on('connect_error', (err) => {
+          showToast(err.message || 'Ошибка подключения');
+          if ((err.message || '').includes('Сессия')) { localStorage.removeItem(tokenKey); openModal('loginModal'); }
+        });
+        socket.on('app:init', (data) => {
+          me = data.me; users = data.users || []; messages = data.messages || []; online = new Set(data.online || []);
+          updateProfile(); updateStats(); renderCatalog(); renderSidebar(); renderChat(); renderContactCard();
+          $('loginModal').classList.remove('show');
+        });
+        socket.on('message:new', appendMessage);
+        socket.on('user:balance', data => setBalance(data.stars));
+        socket.on('user:created', created => {
+          if (!users.some(u => u.id === created.id)) users.push(created);
+          updateStats(); renderSidebar();
+        });
+        socket.on('user:updated', updated => {
+          const idx = users.findIndex(u => u.id === updated.id);
+          if (idx >= 0) users[idx] = updated; else users.push(updated);
+          if (me && updated.id === me.id) { me = updated; updateProfile(); }
+          updateStats(); renderSidebar(); if ($('adminModal').classList.contains('show')) renderAdmin();
+        });
+        socket.on('presence:update', data => {
+          if (data.online) online.add(data.userId); else online.delete(data.userId);
+          renderSidebar(); renderContactCard();
+          if (activePeer && activePeer.id === data.userId) $('peerStatus').innerHTML = data.online ? '<span class="online-dot"></span> В сети' : 'Не в сети';
+        });
+        socket.on('announcement', data => {
+          const el = $('announcement'); el.textContent = `📣 ${data.by}: ${data.text}`; el.classList.add('show');
+          showToast('Новое объявление от администрации');
+          setTimeout(() => el.classList.remove('show'), 9000);
+        });
+      }
+      async function register() {
+        const username = $('usernameInput').value.trim();
+        $('loginError').textContent = '';
+        try {
+          const response = await fetch('/api/register', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ username }) });
+          const data = await response.json();
+          if (!response.ok) { $('loginError').textContent = data.error || 'Не удалось создать аккаунт.'; return; }
+          localStorage.setItem(tokenKey, data.token);
+          connect(data.token);
+        } catch (_error) { $('loginError').textContent = 'Не удалось подключиться к серверу.'; }
+      }
+      function sendText() {
+        if (!activePeer) { showToast('Сначала выбери собеседника во вкладке «Люди».'); tabSwitch('people'); return; }
+        const input = $('messageInput'); const text = input.value.trim();
+        if (!text) return;
+        if (!socket?.connected) return showToast('Нет подключения к серверу.');
+        socket.emit('message:send', { toUserId: activePeer.id, text }, (res) => {
+          if (res?.error) return showToast(res.error);
+          input.value = ''; input.style.height = 'auto'; input.focus();
+        });
+      }
+      function openInfo() {
+        $('infoTitle').textContent = activePeer ? `@${activePeer.username}` : 'О Lumi Messenger';
+        $('infoSub').textContent = activePeer ? (online.has(activePeer.id) ? 'Пользователь сейчас в сети' : 'Пользователь не в сети') : 'Твой мини-мессенджер с эффектом жидкого стекла.';
+        $('infoBody').textContent = activePeer ? `Username: ${activePeer.username}. Роль: ${activePeer.role === 'admin' ? 'администратор' : 'пользователь'}. Сообщения и виртуальные подарки доступны в личном чате.` : 'Lumi — демонстрационный мессенджер с регистрацией по username, личными сообщениями, виртуальными подарками и звёздами. Данные хранятся на сервере в папке data.';
+        openModal('infoModal');
+      }
+      function closeMobileSidebar() { $('sidebar').classList.remove('mobile-open'); $('mobileBackdrop').classList.remove('show'); }
+      function toggleMobileSidebar() { $('sidebar').classList.toggle('mobile-open'); $('mobileBackdrop').classList.toggle('show'); }
+
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => tabSwitch(btn.dataset.tab)));
+      $('searchInput').addEventListener('input', renderSidebar);
+      $('registerBtn').addEventListener('click', register);
+      $('usernameInput').addEventListener('keydown', e => { if (e.key === 'Enter') register(); });
+      $('sendBtn').addEventListener('click', sendText);
+      $('messageInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendText(); } });
+      $('messageInput').addEventListener('input', e => { e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight,100) + 'px'; });
+      $('topGiftBtn').addEventListener('click', () => openGiftModal());
+      $('composerGiftBtn').addEventListener('click', () => openGiftModal());
+      $('promoGiftBtn').addEventListener('click', () => tabSwitch('gifts'));
+      $('topInfoBtn').addEventListener('click', openInfo);
+      $('adminOpenBtn').addEventListener('click', () => { renderAdmin(); openModal('adminModal'); });
+      $('announceBtn').addEventListener('click', () => {
+        const text = $('announceInput').value.trim();
+        if (!text) return showToast('Введите текст объявления.');
+        socket.emit('admin:announce', { text }, res => { if (res?.error) return showToast(res.error); $('announceInput').value=''; showToast('Объявление опубликовано.'); });
+      });
+      $('mobileMenu').addEventListener('click', toggleMobileSidebar);
+      $('mobileBackdrop').addEventListener('click', closeMobileSidebar);
+      document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.dataset.close)));
+      document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.addEventListener('click', e => { if (e.target === backdrop && backdrop.id !== 'loginModal') backdrop.classList.remove('show'); }));
+
+      renderCatalog();
+      const token = localStorage.getItem(tokenKey);
+      if (token) connect(token); else openModal('loginModal');
+    })();
+  </script>
+</body>
+</html>

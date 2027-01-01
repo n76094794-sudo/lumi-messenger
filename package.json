@@ -1,0 +1,15 @@
+{
+  "name": "lumi-messenger",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lumi Messenger — realtime chat MVP with liquid-glass UI and virtual gifts",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}
